@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+predictions.db
+# stale single-model file from the first version of the project
+models/fake_job_model.joblib
+# 50 MB Kaggle dataset: needed only for training, see docs/SETUP_GUIDE.md to download it
+data/fake_job_postings.csv
+# trained models (models/*.joblib) and models/metrics.json ARE committed so the hosted app can predict

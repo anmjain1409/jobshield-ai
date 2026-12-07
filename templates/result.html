@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Report #{{ p.id }}{% endblock %}
+{% block crumb %}Detection Reports / <strong>Report #{{ '%05d'|format(p.id) }}</strong>{% endblock %}
+{% block content %}
+{% set tone = 'bad' if p.is_fake else 'good' %}
+{% set risk_cls = {'High': 'badge-bad', 'Medium': 'badge-warn', 'Low': 'badge-good'}[p.risk] %}
+<div class="page-head no-print">
+  <div>
+    <div class="eyebrow">AI Prediction Result</div>
+    <h1>Detection Report <span class="muted mono" style="font-size:1rem">#{{ '%05d'|format(p.id) }}</span></h1>
+  </div>
+  <div class="chips">
+    <button class="btn btn-secondary btn-sm" id="copy-link" type="button">{{ icon('link', 16) }}Copy link</button>
+    <button class="btn btn-secondary btn-sm" id="print-btn" type="button">{{ icon('printer', 16) }}Print / Save PDF</button>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('pages.detect') }}">{{ icon('scan', 16) }}Analyze another</a>
+  </div>
+</div>
+
+<section class="card report-hero {{ tone }}" style="margin-bottom:20px">
+  <div>
+    <div class="verdict">
+      <div class="verdict-icon">{{ icon('shield-alert' if p.is_fake else 'shield', 28) }}</div>
+      <div><div class="muted small">Verdict</div><h1>{{ p.label }}</h1></div>
+    </div>
+    <p class="muted" style="max-width:560px">
+      {% if p.is_fake %}The classifier assigned this posting to the <strong>fake</strong> class. Treat it with caution and verify the employer before sharing any information or money.
+      {% else %}The classifier assigned this posting to the <strong>genuine</strong> class. This is not verification of the employer.{% endif %}
+    </p>
+    <div class="meta-row">
+      <div class="meta">Model confidence<strong>{{ (p.confidence * 100)|round(1) }}%</strong></div>
+      <div class="meta">Risk classification<strong><span class="badge {{ risk_cls }}">{{ p.risk }} risk</span></strong></div>
+      <div class="meta">Model used<strong>{{ p.model_display }}</strong></div>
+      <div class="meta">Analysis time<strong>{{ p.created_at.replace('T', ' ') }}</strong></div>
+    </div>
+  </div>
+  <div class="gauge" aria-label="Model fake score {{ (p.fake_probability * 100)|round(1) }} percent">
+    <svg viewBox="0 0 220 130" role="img">
+      <path class="gauge-track" d="M20 110 A90 90 0 0 1 200 110"/>
+      <path class="gauge-fill" id="gauge-fill" d="M20 110 A90 90 0 0 1 200 110" stroke="{{ 'var(--bad)' if p.is_fake else 'var(--good)' }}"
+            data-score="{{ p.fake_probability }}" stroke-dasharray="282.74" stroke-dashoffset="282.74"/>
+      <text class="gauge-value" x="110" y="104" text-anchor="middle">{{ (p.fake_probability * 100)|round(0)|int }}%</text>
+    </svg>
+    <div class="gauge-caption"><strong style="color:var(--text)">Model fake score</strong><br>Classifier output, not a calibrated fraud probability.</div>
+  </div>
+</section>
+
+<section class="grid g-2">
+  <div class="card">
+    <div class="card-head"><h2>Suspicious indicators</h2>
+      <span class="badge {{ 'badge-warn' if p.warnings else 'badge-good' }}">{{ p.warnings|length }} found</span></div>
+    {% if p.warnings %}
+      <ul class="indicators">
+        {% for w in p.warnings %}
+        <li>
+          <span class="badge {{ {'high': 'badge-bad', 'medium': 'badge-warn', 'low': 'badge-muted'}[w.severity] }}">{{ w.severity }}</span>
+          <div class="msg"><p>{{ w.message }}</p>
+            {% if w.evidence %}<div class="evidence">Found in text: <code>{{ w.evidence }}</code></div>{% endif %}</div>
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty" style="padding:20px"><div class="empty-icon">{{ icon('check') }}</div><h3>No indicators found</h3>
+        <p>None of the rule-based scam patterns matched this text. The model verdict above still applies.</p></div>
+    {% endif %}
+    <p class="muted small" style="margin:12px 0 0">Indicators are keyword/pattern rules applied to the submitted text (fees, messaging apps, free e-mail contact, sensitive data requests, missing company details). They are shown for transparency and are separate from the ML model.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>How the risk level is derived</h2><span class="badge {{ risk_cls }}">{{ p.risk }}</span></div>
+    <ul class="risk-explain">
+      {% for text, pts in risk_factors %}
+        <li><span class="badge {{ 'badge-info' if pts else 'badge-muted' }}">+{{ pts }}</span><span>{{ text }}</span></li>
+      {% endfor %}
+    </ul>
+    <p class="muted small" style="margin:14px 0 0">Points: 0 = Low, 1–2 = Medium, 3 or more = High. "Model confidence" is the probability the classifier assigns to its predicted class; it is not a guarantee of correctness.</p>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Job information</h2></div>
+  <dl class="details-list">
+    <div><dt>Job title</dt><dd>{{ p.title }}</dd></div>
+    <div><dt>Company</dt><dd>{{ p.company or '—' }}</dd></div>
+    <div><dt>Company profile</dt><dd class="long">{{ p.company_profile or '—' }}</dd></div>
+    <div><dt>Job description</dt><dd class="long">{{ p.description }}</dd></div>
+    <div><dt>Requirements</dt><dd class="long">{{ p.requirements or '—' }}</dd></div>
+    <div><dt>Benefits</dt><dd class="long">{{ p.benefits or '—' }}</dd></div>
+  </dl>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/result.js') }}"></script>
+{% endblock %}

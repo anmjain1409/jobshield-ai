@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}AI Job Scanner{% endblock %}
+{% block crumb %}AI Job Scanner{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Analysis</div>
+    <h1>AI Job Scanner</h1>
+    <p>Submit a job posting for analysis. Title and description are required; the remaining fields give the model more text to work with.</p>
+  </div>
+</div>
+
+<div class="scanner">
+  <form method="post" action="{{ url_for('pages.detect') }}" class="card" id="detect-form" novalidate>
+    <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop a text file or click to choose one">
+      {{ icon('upload') }}
+      <div><strong>Drop a .txt file here, or click to browse</strong><span>The file content is loaded into the Job Description field (max 200 KB). Nothing is uploaded until you analyze.</span></div>
+      <input type="file" id="file-input" accept=".txt,text/plain" hidden>
+    </div>
+
+    {% macro field(name, label, rows=0, required=False, placeholder='') %}
+      <div class="field {{ 'has-error' if errors.get(name) }}">
+        <label for="{{ name }}">{{ label }}{% if required %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
+        {% if rows %}
+          <textarea id="{{ name }}" name="{{ name }}" rows="{{ rows }}" maxlength="{{ limits[name] }}" placeholder="{{ placeholder }}" data-counter>{{ form[name] }}</textarea>
+        {% else %}
+          <input type="text" id="{{ name }}" name="{{ name }}" value="{{ form[name] }}" maxlength="{{ limits[name] }}" placeholder="{{ placeholder }}">
+        {% endif %}
+        <div class="field-meta">
+          <span class="error-text" id="err-{{ name }}">{{ errors.get(name, '') }}</span>
+          {% if rows %}<span class="muted counter" data-for="{{ name }}"></span>{% endif %}
+        </div>
+      </div>
+    {% endmacro %}
+
+    <div class="grid g-2" style="margin-bottom:0">
+      {{ field('title', 'Job Title', required=True, placeholder='e.g. Senior Backend Engineer') }}
+      {{ field('company', 'Company Name', placeholder='e.g. Acme Technologies') }}
+    </div>
+    {{ field('company_profile', 'Company Profile', rows=3, placeholder='What the company does, size, location…') }}
+    {{ field('description', 'Job Description', rows=7, required=True, placeholder='Responsibilities, role details, how to apply…') }}
+    <div class="grid g-2" style="margin-bottom:0">
+      {{ field('requirements', 'Requirements', rows=4, placeholder='Skills, education, experience…') }}
+      {{ field('benefits', 'Benefits', rows=4, placeholder='Salary, leave, insurance…') }}
+    </div>
+
+    <div class="field {{ 'has-error' if errors.get('model') }}">
+      <label for="model">Model</label>
+      <select id="model" name="model">
+        <option value="">Best model (recommended)</option>
+        {% for key, name in models %}<option value="{{ key }}">{{ name }}</option>{% endfor %}
+      </select>
+      <div class="field-meta"><span class="error-text">{{ errors.get('model', '') }}</span></div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" id="submit-btn">{{ icon('zap') }}<span id="submit-label">Analyze Job</span></button>
+      <button type="button" class="btn btn-secondary" id="clear-btn">{{ icon('trash') }}Clear</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn btn-ghost btn-sm" id="sample-genuine">Load genuine sample</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="sample-fake">Load suspicious sample</button>
+    </div>
+  </form>
+
+  <aside class="grid" style="margin:0">
+    <div class="card">
+      <div class="card-head"><h2>Analysis pipeline</h2><span class="badge badge-muted" id="pipe-state">Idle</span></div>
+      <ol class="side-steps" id="pipeline">
+        <li data-step="validate"><strong>Validate input</strong>Required fields, types and length limits.</li>
+        <li data-step="preprocess"><strong>Preprocess text</strong>Lowercase, tokenize, remove stop-words, stem.</li>
+        <li data-step="vectorize"><strong>TF-IDF vectorization</strong>Words and word pairs become numeric features.</li>
+        <li data-step="classify"><strong>Classify</strong>The selected model scores the posting.</li>
+        <li data-step="report"><strong>Build report</strong>Risk level and rule-based indicators are added and saved.</li>
+      </ol>
+    </div>
+    <div class="note-box">A "Likely Genuine" verdict does not verify an employer. Check the company independently and never pay a fee to obtain a job.</div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/detect.js') }}"></script>
+{% endblock %}

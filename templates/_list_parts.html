@@ -1,0 +1,49 @@
+{% from "_icons.html" import icon %}
+
+{# Search box + verdict filter chips shared by History and Reports. endpoint = 'pages.history' | 'pages.reports' #}
+{% macro toolbar(endpoint, q, label, total) %}
+<div class="toolbar">
+  <div class="chips" role="group" aria-label="Filter by verdict">
+    <a class="chip {{ 'active' if not label }}" href="{{ url_for(endpoint, q=q or None) }}">All</a>
+    <a class="chip {{ 'active' if label == 'genuine' }}" href="{{ url_for(endpoint, label='genuine', q=q or None) }}">Likely Genuine</a>
+    <a class="chip {{ 'active' if label == 'fake' }}" href="{{ url_for(endpoint, label='fake', q=q or None) }}">Potentially Fake</a>
+    <span class="muted small">{{ total }} result{{ '' if total == 1 else 's' }}</span>
+  </div>
+  <form class="search-box" method="get" action="{{ url_for(endpoint) }}" role="search">
+    {{ icon('search') }}
+    <label for="list-q" class="sr-only">Search by job title or company</label>
+    <input id="list-q" type="search" name="q" value="{{ q }}" placeholder="Search by job title or company" maxlength="100" autocomplete="off" data-live-search>
+    {% if label %}<input type="hidden" name="label" value="{{ label }}">{% endif %}
+  </form>
+</div>
+{% endmacro %}
+
+{% macro pager(endpoint, page, pages_total, label, q) %}
+{% if pages_total > 1 %}
+<nav class="pager" aria-label="Pagination">
+  {% if page > 1 %}<a class="btn btn-secondary btn-sm" href="{{ url_for(endpoint, page=page-1, label=label, q=q or None) }}">← Previous</a>{% endif %}
+  <span class="muted small">Page {{ page }} of {{ pages_total }}</span>
+  {% if page < pages_total %}<a class="btn btn-secondary btn-sm" href="{{ url_for(endpoint, page=page+1, label=label, q=q or None) }}">Next →</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}
+
+{% macro empty(q, label) %}
+<div class="empty">
+  <div class="empty-icon">{{ icon('search' if (q or label) else 'file') }}</div>
+  {% if q or label %}
+    <h3>No matching results</h3><p>Nothing matches your current search or filter. Try a different keyword or clear the filters.</p>
+    <a class="btn btn-secondary btn-sm" href="{{ request.path }}">Clear filters</a>
+  {% else %}
+    <h3>No predictions yet</h3><p>Analyzed job postings are stored here so you can review them later.</p>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('pages.detect') }}">Open AI Job Scanner</a>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro verdict(r) %}
+<span class="badge {{ 'badge-bad' if r.is_fake else 'badge-good' }}">{{ icon('alert' if r.is_fake else 'check', 13) }}{{ r.label }}</span>
+{% endmacro %}
+{% macro risk(r) %}
+<span class="badge {{ {'High': 'badge-bad', 'Medium': 'badge-warn', 'Low': 'badge-good'}[r.risk] }}">{{ r.risk }} risk</span>
+{% endmacro %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_list_parts.html" import toolbar, pager, empty, verdict, risk %}
+{% block title %}Prediction History{% endblock %}
+{% block crumb %}Prediction History{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Records</div><h1>Prediction History</h1>
+    <p>Every analysis stored in the database. Search by job title or company, or filter by verdict.</p></div>
+</div>
+
+<div class="card">
+  {{ toolbar('pages.history', q, label, total) }}
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Job title</th><th>Company</th><th>Verdict</th><th>Risk</th><th class="num">Confidence</th><th>Model</th><th>Date</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td><div class="cell-title" style="max-width:190px" title="{{ r.title }}">{{ r.title }}</div></td>
+          <td><div class="cell-title" style="max-width:130px;font-weight:400;color:var(--text-2)" title="{{ r.company or '' }}">{{ r.company or '—' }}</div></td>
+          <td>{{ verdict(r) }}</td>
+          <td>{{ risk(r) }}</td>
+          <td class="num">{{ (r.confidence * 100)|round(1) }}%</td>
+          <td class="muted" style="white-space:nowrap">{{ r.model_display }}</td>
+          <td class="muted" style="white-space:nowrap" title="{{ r.created_at.replace('T', ' ') }}">{{ r.created_at[:10] }}</td>
+          <td><a class="btn btn-secondary btn-sm" href="{{ url_for('pages.result', prediction_id=r.id) }}">View</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager('pages.history', page, pages_total, label, q) }}
+  {% else %}
+    {{ empty(q, label) }}
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/list.js') }}"></script>{% endblock %}

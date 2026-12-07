@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Overview{% endblock %}
+{% block crumb %}Overview{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Intelligent Job Fraud Detection &amp; Analytics Platform</div>
+    <h1>Overview</h1>
+    <p>Live view of every job posting analyzed by the platform. All figures are read from the prediction database.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('pages.detect') }}">{{ icon('scan') }}Scan a job posting</a>
+</div>
+
+<section class="grid g-4" aria-label="Key metrics">
+  <div class="card kpi"><div class="kpi-icon">{{ icon('layers', 22) }}</div>
+    <div><div class="kpi-label">Total Jobs Analyzed</div><div class="kpi-value" id="kpi-total"><span class="skeleton">000</span></div><div class="kpi-sub" id="kpi-total-sub">&nbsp;</div></div></div>
+  <div class="card kpi"><div class="kpi-icon bad">{{ icon('shield-alert', 22) }}</div>
+    <div><div class="kpi-label">Potentially Fake Jobs</div><div class="kpi-value" id="kpi-fake"><span class="skeleton">000</span></div><div class="kpi-sub" id="kpi-fake-sub">&nbsp;</div></div></div>
+  <div class="card kpi"><div class="kpi-icon good">{{ icon('shield', 22) }}</div>
+    <div><div class="kpi-label">Likely Genuine Jobs</div><div class="kpi-value" id="kpi-genuine"><span class="skeleton">000</span></div><div class="kpi-sub" id="kpi-genuine-sub">&nbsp;</div></div></div>
+  <div class="card kpi"><div class="kpi-icon cyan">{{ icon('percent', 22) }}</div>
+    <div><div class="kpi-label">Detection Rate</div><div class="kpi-value" id="kpi-rate"><span class="skeleton">00%</span></div><div class="kpi-sub">Share of analyzed jobs flagged potentially fake</div></div></div>
+</section>
+
+<section class="grid g-21">
+  <div class="card">
+    <div class="card-head"><h2>Detection trend</h2><span class="sub">Last 14 days</span></div>
+    <div class="chart-box" id="trend-wrap"><span class="skeleton-block"></span></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Genuine vs potentially fake</h2></div>
+    <div class="chart-box" id="split-wrap"><span class="skeleton-block"></span></div>
+  </div>
+</section>
+
+<section class="grid g-12">
+  <div class="card quick-form">
+    <div class="card-head"><h2>Quick Analyze Job</h2></div>
+    <form method="post" action="{{ url_for('pages.detect') }}">
+      <div class="field"><label for="q-title">Job title <span class="req">*</span></label>
+        <input type="text" id="q-title" name="title" maxlength="200" placeholder="e.g. Data Entry Executive" required></div>
+      <div class="field"><label for="q-desc">Job description <span class="req">*</span></label>
+        <textarea id="q-desc" name="description" rows="5" maxlength="20000" placeholder="Paste the job description here…" required></textarea></div>
+      <button class="btn btn-primary" type="submit">{{ icon('zap') }}Analyze now</button>
+      <a class="btn btn-ghost" href="{{ url_for('pages.detect') }}">Full scanner</a>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Model performance summary</h2><a class="small" href="{{ url_for('pages.models_page') }}">Model Intelligence →</a></div>
+    <div id="model-summary"><span class="skeleton-block" style="min-height:190px"></span></div>
+  </div>
+</section>
+
+<section class="grid g-21">
+  <div class="card">
+    <div class="card-head"><h2>Recent detection reports</h2><a class="small" href="{{ url_for('pages.reports') }}">All reports →</a></div>
+    <div id="recent-table"><span class="skeleton-block" style="min-height:200px"></span></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Recent prediction activity</h2></div>
+    <div id="activity"><span class="skeleton-block" style="min-height:200px"></span></div>
+  </div>
+</section>
+<noscript><div class="error-state">JavaScript is required to load live dashboard data.</div></noscript>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

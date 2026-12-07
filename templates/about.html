@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}About Project{% endblock %}
+{% block crumb %}About Project{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Final-year major project</div><h1>JobShield AI</h1>
+    <p>AI-Based Fake Job Detection System: Intelligent Job Fraud Detection &amp; Analytics Platform.</p></div>
+</div>
+
+<section class="grid g-2 prose">
+  <div class="card"><div class="card-head"><h2>Project overview</h2></div>
+    <p>JobShield AI analyzes the text of a job posting and estimates whether it is <strong>Likely Genuine</strong> or <strong>Potentially Fake</strong>. Four machine-learning classifiers are trained and compared on the Kaggle Fake Job Postings dataset; the best one is used by default. Every analysis is stored and visualised through reports, history and analytics.</p></div>
+  <div class="card"><div class="card-head"><h2>Problem statement</h2></div>
+    <p>Online job portals are exploited to publish fraudulent vacancies that collect fees or personal data from job seekers. Manual screening does not scale, so an automated, explainable screening aid is needed to flag suspicious postings early.</p></div>
+</section>
+
+<section class="grid g-2 prose">
+  <div class="card"><div class="card-head"><h2>Objectives</h2></div>
+    <ul>
+      <li>Build an NLP and machine-learning pipeline that classifies job postings as genuine or fake.</li>
+      <li>Train and compare Logistic Regression, Naive Bayes, SVM and Random Forest.</li>
+      <li>Report accuracy, precision, recall, F1-score and confusion matrices from real evaluation.</li>
+      <li>Provide a web interface and REST API with confidence and warning indicators.</li>
+      <li>Persist predictions and evaluation results in a relational database.</li>
+    </ul></div>
+  <div class="card"><div class="card-head"><h2>Methodology</h2></div>
+    <ol>
+      <li><strong>Data:</strong> 17,880 labelled postings; missing values handled, duplicates removed.</li>
+      <li><strong>Split:</strong> stratified 80 / 20 train and test sets.</li>
+      <li><strong>Features:</strong> NLP preprocessing and TF-IDF fitted on training data only to avoid leakage.</li>
+      <li><strong>Training:</strong> four classifiers fitted on the same features.</li>
+      <li><strong>Evaluation:</strong> metrics on the untouched test set; best model chosen by fake-class F1.</li>
+    </ol></div>
+</section>
+
+<section class="card" style="margin-bottom:20px">
+  <div class="card-head"><h2>System workflow</h2></div>
+  <div class="flow">
+    <div class="flow-step"><strong>Input</strong>Title, company, profile, description, requirements, benefits.</div>
+    <div class="flow-step"><strong>Validation</strong>Required fields, types, length limits.</div>
+    <div class="flow-step"><strong>NLP</strong>Lowercase, tokenize, stop-words, stemming.</div>
+    <div class="flow-step"><strong>TF-IDF</strong>Unigram and bigram features.</div>
+    <div class="flow-step"><strong>Classifier</strong>Selected model returns verdict and score.</div>
+    <div class="flow-step"><strong>Report</strong>Risk level, indicators, stored in SQLite.</div>
+  </div>
+</section>
+
+<section class="grid g-2 prose">
+  <div class="card"><div class="card-head"><h2>NLP techniques</h2></div>
+    <ul>
+      <li><strong>Lowercasing</strong> so "Urgent" and "urgent" are one token.</li>
+      <li><strong>Tokenization</strong> into alphabetic words; URLs, e-mails and phone numbers are normalised to marker tokens.</li>
+      <li><strong>Stop-word removal</strong> of common English words that carry little meaning.</li>
+      <li><strong>Stemming</strong> (Porter) so "hiring", "hired" and "hire" share a stem.</li>
+    </ul></div>
+  <div class="card"><div class="card-head"><h2>TF-IDF</h2></div>
+    <p>Term Frequency-Inverse Document Frequency turns each posting into a numeric vector. A word scores high when it appears often in a posting but rarely across all postings, which highlights distinctive wording. This project uses unigrams and bigrams (up to 20,000 features) with sublinear term frequency, learned from the training split only.</p></div>
+</section>
+
+<section class="card" style="margin-bottom:20px">
+  <div class="card-head"><h2>Machine learning algorithms</h2></div>
+  <div class="grid g-4" style="margin:0">
+    <div class="algo"><h3>{{ icon('trend', 16) }}Logistic Regression</h3><p>Linear model that outputs the probability of the fake class from weighted TF-IDF features.</p></div>
+    <div class="algo"><h3>{{ icon('layers', 16) }}Naive Bayes</h3><p>Probabilistic classifier that assumes independent word occurrences; fast text baseline.</p></div>
+    <div class="algo"><h3>{{ icon('scan', 16) }}Support Vector Machine</h3><p>Finds the maximum-margin boundary between genuine and fake postings; probability-calibrated.</p></div>
+    <div class="algo"><h3>{{ icon('grid', 16) }}Random Forest</h3><p>Ensemble of decision trees that vote on the class, capturing non-linear patterns.</p></div>
+  </div>
+</section>
+
+<section class="grid g-2">
+  <div class="card"><div class="card-head"><h2>Technology stack</h2></div>
+    <div class="tech"><span>Python 3</span><span>Flask</span><span>scikit-learn</span><span>NLTK</span><span>pandas</span><span>Joblib</span><span>SQLite</span><span>HTML / CSS / JavaScript</span><span>Chart.js</span><span>pytest</span></div></div>
+  <div class="card prose"><div class="card-head"><h2>Limitations</h2></div>
+    <ul>
+      <li>Only posting text is analysed; employers, domains and recruiters are not verified.</li>
+      <li>Training data is limited to past postings, so new scam styles can be missed.</li>
+      <li>Results come from a single train / test split; "Likely Genuine" is never a guarantee.</li>
+    </ul></div>
+</section>
+{% endblock %}

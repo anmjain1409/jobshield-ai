@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Analytics{% endblock %}
+{% block crumb %}Analytics{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Insights</div><h1>Analytics</h1>
+    <p>Distribution, trends and statistics computed from stored predictions and the model evaluation results.</p></div>
+  <div class="chips" role="group" aria-label="Trend range" id="range">
+    <button class="chip" data-days="7" type="button">7 days</button>
+    <button class="chip active" data-days="30" type="button">30 days</button>
+    <button class="chip" data-days="90" type="button">90 days</button>
+  </div>
+</div>
+
+<section class="grid g-4" aria-label="Prediction statistics">
+  <div class="card kpi"><div class="kpi-icon">{{ icon('layers', 22) }}</div><div><div class="kpi-label">Predictions stored</div><div class="kpi-value" id="a-total"><span class="skeleton">000</span></div></div></div>
+  <div class="card kpi"><div class="kpi-icon bad">{{ icon('shield-alert', 22) }}</div><div><div class="kpi-label">Flagged potentially fake</div><div class="kpi-value" id="a-rate"><span class="skeleton">00%</span></div><div class="kpi-sub" id="a-rate-sub">&nbsp;</div></div></div>
+  <div class="card kpi"><div class="kpi-icon cyan">{{ icon('percent', 22) }}</div><div><div class="kpi-label">Average model confidence</div><div class="kpi-value" id="a-conf"><span class="skeleton">00%</span></div></div></div>
+  <div class="card kpi"><div class="kpi-icon good">{{ icon('cpu', 22) }}</div><div><div class="kpi-label">Most used model</div><div class="kpi-value" id="a-model" style="font-size:1.25rem;padding-top:6px"><span class="skeleton">Model name</span></div><div class="kpi-sub" id="a-model-sub">&nbsp;</div></div></div>
+</section>
+
+<section class="grid g-12">
+  <div class="card"><div class="card-head"><h2>Fake vs genuine distribution</h2></div><div class="chart-box" id="w-split"><span class="skeleton-block"></span></div></div>
+  <div class="card"><div class="card-head"><h2>Detection trend</h2><span class="sub" id="trend-sub">Last 30 days</span></div><div class="chart-box" id="w-trend"><span class="skeleton-block"></span></div></div>
+</section>
+
+<section class="grid g-2">
+  <div class="card"><div class="card-head"><h2>Risk classification</h2><span class="sub">Low / Medium / High</span></div><div class="chart-box short" id="w-risk"><span class="skeleton-block"></span></div></div>
+  <div class="card"><div class="card-head"><h2>Predictions by model</h2></div><div class="chart-box short" id="w-bymodel"><span class="skeleton-block"></span></div></div>
+</section>
+
+<section class="grid g-21">
+  <div class="card"><div class="card-head"><h2>Model performance comparison</h2><span class="sub">Hold-out test set</span></div><div class="chart-box tall" id="w-models"><span class="skeleton-block"></span></div></div>
+  <div class="card"><div class="card-head"><h2>Model performance insights</h2></div><div id="w-insights"><span class="skeleton-block" style="min-height:240px"></span></div></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}

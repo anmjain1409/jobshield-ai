@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Model Intelligence{% endblock %}
+{% block crumb %}Model Intelligence{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Evaluation</div><h1>Model Intelligence</h1>
+    <p>Four classifiers trained on the same data and evaluated on the same held-out test set. All values come from the stored evaluation results.</p></div>
+</div>
+
+{% if not evaluations %}
+  <div class="card"><div class="empty"><div class="empty-icon">{{ icon('cpu') }}</div><h3>No evaluation results yet</h3>
+    <p>Train the models to populate this page. Run <code>python train_model.py</code>, then refresh.</p></div></div>
+{% else %}
+  {% set best = summary.best %}
+  {% set ds = (report or {}).get('dataset_stats') or {} %}
+
+  <section class="card best-banner" style="margin-bottom:20px">
+    <div class="kpi-icon cyan" style="width:54px;height:54px">{{ icon('star', 26) }}</div>
+    <div style="flex:1;min-width:220px">
+      <div class="muted small">Best model (highest fake-class F1-score)</div>
+      <div class="big">{{ best.display_name }}</div>
+      <div class="muted small">Trained {{ best.trained_at.replace('T', ' ') }}{% if report and report.dataset %} · dataset <code>{{ report.dataset }}</code>{% endif %}</div>
+    </div>
+    <div class="meta-row">
+      <div class="meta">F1-score<strong>{{ best.f1|pct(1) }}</strong></div>
+      <div class="meta">Precision<strong>{{ best.precision|pct(1) }}</strong></div>
+      <div class="meta">Recall<strong>{{ best.recall|pct(1) }}</strong></div>
+      <div class="meta">Accuracy<strong>{{ best.accuracy|pct(1) }}</strong></div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:20px">
+    <div class="card-head"><h2>Metric comparison</h2><span class="sub">Fake class is the positive class</span></div>
+    <div class="table-wrap">
+    <table class="table" id="metrics-table">
+      <thead><tr><th>Model</th><th class="num">Accuracy</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1-score</th><th class="num">Train time</th></tr></thead>
+      <tbody>
+      {% for e in evaluations %}
+        <tr class="{{ 'row-best' if e.is_best }}">
+          <td><strong>{{ e.display_name }}</strong> {% if e.is_best %}<span class="badge badge-info">{{ icon('star', 13) }}Best</span>{% endif %}</td>
+          <td class="num">{{ e.accuracy|pct(2) }}</td><td class="num">{{ e.precision|pct(2) }}</td>
+          <td class="num">{{ e.recall|pct(2) }}</td><td class="num"><strong>{{ e.f1|pct(2) }}</strong></td>
+          <td class="num muted">{{ '%.1f'|format(e.train_seconds or 0) }}s</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section class="grid g-2">
+    <div class="card"><div class="card-head"><h2>Performance by model</h2></div>
+      <div class="chart-box tall" id="metrics-wrap"><span class="skeleton-block"></span></div></div>
+    <div class="card"><div class="card-head"><h2>Errors on the test set</h2></div>
+      <div class="chart-box tall" id="errors-wrap"><span class="skeleton-block"></span></div></div>
+  </section>
+
+  <section class="card" style="margin-bottom:20px">
+    <div class="card-head"><h2>Confusion matrices</h2><span class="sub">Shading shows the share of each actual class</span></div>
+    <div class="cm-grid">
+      {% for e in evaluations %}
+      {% set g = [e.tn + e.fp, 1]|max %}{% set f = [e.fn + e.tp, 1]|max %}
+      <div class="cm">
+        <h3>{{ e.display_name }} {% if e.is_best %}<span class="badge badge-info">Best</span>{% endif %}</h3>
+        <div class="cm-table" role="table" aria-label="Confusion matrix for {{ e.display_name }}">
+          <div></div><div class="cm-head">Pred. genuine</div><div class="cm-head">Pred. fake</div>
+          <div class="cm-side">Actual genuine</div>
+          <div class="cm-cell ok" style="--k:{{ e.tn / g }}"><b>{{ e.tn }}</b><span>true negative</span></div>
+          <div class="cm-cell bad" style="--k:{{ e.fp / g }}"><b>{{ e.fp }}</b><span>false positive</span></div>
+          <div class="cm-side">Actual fake</div>
+          <div class="cm-cell bad" style="--k:{{ e.fn / f }}"><b>{{ e.fn }}</b><span>false negative</span></div>
+          <div class="cm-cell ok" style="--k:{{ e.tp / f }}"><b>{{ e.tp }}</b><span>true positive</span></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Evaluation summary</h2></div>
+    <ul class="insights">
+      <li>{{ icon('star', 16) }}<span><strong>{{ best.display_name }}</strong> is the default model: it has the highest F1-score ({{ best.f1|pct(1) }}) for the fake class, which balances precision and recall.</span></li>
+      <li>{{ icon('check', 16) }}<span>Highest precision: <strong>{{ summary.top_precision.display_name }}</strong> ({{ summary.top_precision.precision|pct(1) }}) - fewest genuine jobs wrongly flagged.</span></li>
+      <li>{{ icon('alert', 16) }}<span>Highest recall: <strong>{{ summary.top_recall.display_name }}</strong> ({{ summary.top_recall.recall|pct(1) }}) - catches the largest share of fake jobs.</span></li>
+      <li>{{ icon('layers', 16) }}<span>Test set: <strong>{{ best.test_samples }}</strong> postings ({{ summary.test_fake }} fake, {{ summary.test_genuine }} genuine); training set: {{ best.train_samples }} postings.
+        {% if ds.rows_final %}Dataset after cleaning: {{ ds.rows_final }} of {{ ds.rows_raw }} rows ({{ ds.duplicates_removed }} duplicates removed).{% endif %}</span></li>
+      <li>{{ icon('info', 16) }}<span>Accuracy is high for every model because genuine postings dominate the data; precision, recall and F1 of the fake class are the more meaningful measures. Results come from a single train/test split.</span></li>
+    </ul>
+  </section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if evaluations %}
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/models.js') }}"></script>
+{% endif %}
+{% endblock %}
